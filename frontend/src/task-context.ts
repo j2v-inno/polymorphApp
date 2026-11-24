@@ -1,4 +1,5 @@
 import type { CustomProps, OrionTaskAppProps, TaskContext } from './types';
+import type { OrionFileStarted } from './queue/orion-external-page';
 import { resolveModeFromPath, resolveModeFromQuery, taskCodeForScreen } from './mode-path';
 
 /**
@@ -48,6 +49,28 @@ function fromOrionProps(props: OrionTaskAppProps): TaskContext {
     workflowCode: props.workflow_code || undefined,
     taskUid: props.task_uid || undefined,
     fileName: props.file_name || undefined,
+  };
+}
+
+/**
+ * The pointer for a file Orion's External page started, from its
+ * `file-started`. The fields carry the names Orion's mount props use, ids as
+ * strings. The screen is the task's choice, mapped as the mounted path maps
+ * the prop. A pointer only: the queue re-validates it before any screen
+ * opens, as App.tsx does for a launch.
+ */
+export function fromFileStarted(started: OrionFileStarted): TaskContext {
+  return {
+    taskCode: started.app_screen ? taskCodeForScreen(started.app_screen) : undefined,
+    taskId: Number(started.task_id),
+    taskUid: started.task_uid || undefined,
+    fileId: Number(started.file_id),
+    fileName: started.file_name || undefined,
+    projectId: Number(started.project_id),
+    projectCode: started.project_code,
+    workflowId: started.workflow_id ? Number(started.workflow_id) : undefined,
+    workflowCode: started.workflow_code || undefined,
+    userId: Number(started.user_id),
   };
 }
 

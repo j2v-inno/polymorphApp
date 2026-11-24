@@ -277,6 +277,38 @@ attach to (open question #7/#8, still unresolved).
 **Parcel mode** (mounted inside Orion via `mountRootParcel`) can only be exercised
 once this bundle is registered in Orion's shell itself.
 
+### The queue: working a file Orion's External page started
+
+`/queue` (on rnd `/ext/app/wa/queue`) shows Orion's External page, loaded from
+`ORION_ENTRY_URL`, and answers its event bus, from Orion's contract alone
+(`frontend/src/queue/`):
+
+- **`file-started`** (Process, Continue, or the page announcing her open file
+  as it loads): the task's own screen (`app_screen`: Qualification, Batch split
+  or Transformation) replaces the queue at `/queue/file/<file id>`, with the
+  remarks from earlier tasks on top and Put on hold. Back returns to the
+  queue; the file stays open in Orion. A reload starts on the queue, and the
+  screen comes back when Orion announces the file.
+- The file is already hers: the server only looks it up (`alreadyOpen` in
+  `resolveActiveFile`), never starts it. Calls carry the app token from the
+  event's `getAppToken` (`host.ts`, the queue's way).
+- **`file-finished`** is said after the server has completed, sent back or held
+  (`POST /api/hold`) the file. The screen then shows its result and Back to queue.
+  Put on hold is greyed while a screen is finishing the file (`notifyWorking`),
+  and the task's screen can't be pressed while a hold is out. The server never
+  lets the two overlap (`lib/file-locks.ts`): a hold is refused while the
+  file's split is running or half done, and a split while a hold is out or
+  once Orion says the file is no longer in progress.
+- A call the server never answers is an ordinary error on every screen
+  ("Transapp's server did not answer. Try again."), so she can press again.
+- **`file-failed`** when transapp has no screen for the task, or its server
+  cannot load the file or does not answer: no screen opens, Orion's row shows
+  the message.
+- **`file-closed`** (held or taken in Orion) replaces the screen with "no
+  longer open for you". Signed out of Orion, or someone else signing in, stops
+  it with a message of its own; the file stays open in Orion, and Orion's next
+  announcement (she signs in again) reopens it.
+
 ## Run locally (against real uw-be)
 
 Point `backend/.env`'s `UWBE_BASE_URL`/`UWBE_API_TOKEN` at a real Orion environment

@@ -7,6 +7,7 @@ import { acquisitionRouter } from './routes/acquisition.js';
 import { batchSplitRouter } from './routes/batch-split.js';
 import { bulkRegistrationRouter } from './routes/bulk-registration.js';
 import { downloadRouter } from './routes/download.js';
+import { holdRouter } from './routes/hold.js';
 import { launchRouter } from './routes/launch.js';
 import { monitorRouter, requestLog } from './monitor/hub.js';
 import { qualificationRouter } from './routes/qualification.js';
@@ -44,6 +45,8 @@ export function createApp() {
   app.use('/api/batch', batchSplitRouter);
   app.use('/api/transformation', transformationRouter);
   app.use('/api/download', downloadRouter);
+  // Put on hold from a work screen: the file Orion's answer covers.
+  app.use('/api/hold', holdRouter);
   app.use('/api/sampling-review', samplingReviewRouter);
 
   app.use(errorHandler);

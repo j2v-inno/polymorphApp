@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import { extractPerPageText } from '../pdf/split.js';
 import { buildTransformDocument, serializeTransformDocument, type TransformFormat } from '../pdf/transform.js';
+import { namesOpenFile } from '../middleware/auth.js';
 import { getAllTasks, getTaskWithNextTasks, registerFile, resolveActiveFile, updateFileStatus, type NextTaskEdge } from '../uwbe-client/endpoints.js';
 import { putRawBytes } from '../uwbe-client/http.js';
 import { withUniqueSuffix } from '../lib/unique-filename.js';
@@ -59,6 +60,7 @@ transformationRouter.post('/transform', async (req, res) => {
     fileId: body.fileId,
     jobId: body.jobId,
     userId: body.userId,
+    alreadyOpen: namesOpenFile(req.orion),
   });
   if (!fileContext.ok || !fileContext.data) {
     res.status(404).json({ ok: false, error: fileContext.error ?? 'could not resolve the chapter file context' });

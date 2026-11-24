@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TaskContext } from '../../types';
 import { splitBatch, getBatchSplitStatus, type BatchSplitChild, type ChapterDetectionMethod, type SplitMethod } from '../../api-client';
-import { notifyTaskComplete } from '../../host';
+import { notifyTaskComplete, notifyWorking } from '../../host';
 
 interface Props {
   taskContext: TaskContext;
@@ -59,6 +59,7 @@ export function BatchSplitScreen({ taskContext }: Props) {
     setStatus('splitting');
     setError(null);
     setProgressPhase('starting…');
+    notifyWorking(true);
 
     stopPolling();
     const fileId = taskContext.fileId;
@@ -72,7 +73,13 @@ export function BatchSplitScreen({ taskContext }: Props) {
       }, 1500);
     }
 
-    const result = await splitBatch(taskContext, taskContext.workflowCode ?? '', splitMethod);
+    let result: Awaited<ReturnType<typeof splitBatch>>;
+    try {
+      result = await splitBatch(taskContext, taskContext.workflowCode ?? '', splitMethod);
+    } finally {
+      // Put on hold stays greyed only while the split is out (host.ts).
+      notifyWorking(false);
+    }
     stopPolling();
 
     if (!result.ok || !result.data) {

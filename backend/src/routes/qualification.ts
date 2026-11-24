@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import type { OrionContract } from '../middleware/auth.js';
+import { namesOpenFile, type OrionContract } from '../middleware/auth.js';
+import { holdOpenFile } from './hold.js';
 import {
   FLOWBACK_REASON_MAX,
   flowBackFileTask,
   getAllTasks,
-  getFileTaskStatus,
   resolveActiveFile,
   updateFileMetaData,
   updateFileStatus,
@@ -55,7 +55,16 @@ async function resolveQualificationFile(req: Request, res: Response): Promise<Qu
     return null;
   }
 
-  const result = await resolveActiveFile({ projectId, projectCode, taskId, taskUid: currentTask.task_uid, fileId, jobId, userId });
+  const result = await resolveActiveFile({
+    projectId,
+    projectCode,
+    taskId,
+    taskUid: currentTask.task_uid,
+    fileId,
+    jobId,
+    userId,
+    alreadyOpen: namesOpenFile(req.orion),
+  });
   if (!result.ok || !result.data) {
     res.status(404).json({ ok: false, error: result.error });
     return null;
@@ -213,7 +222,7 @@ type ReviewedFile =
  * before this fallback existed don't send them, and only reach here on a task
  * that never completed for them anyway.
  */
-async function fetchReviewedFile(body: CompleteBody): Promise<ReviewedFile> {
+async function fetchReviewedFile(body: CompleteBody, contract: OrionContract | undefined): Promise<ReviewedFile> {
   if (!body.projectId || !body.taskId) {
     return { ok: false, error: 'Sending the reviewed file needs projectId and taskId.' };
   }
@@ -224,6 +233,7 @@ async function fetchReviewedFile(body: CompleteBody): Promise<ReviewedFile> {
     taskUid: body.taskUid,
     fileId: body.fileId,
     jobId: body.jobId,
+    alreadyOpen: namesOpenFile(contract),
   });
   const downloadUrl = active.data?.input_download_url;
   if (!active.ok || !downloadUrl) {
@@ -259,7 +269,7 @@ type SentBack = { ok: true } | { ok: false; status: number; error: string };
  * when there is nowhere to send the file.
  */
 async function sendBack(contract: SendBackContract, body: CompleteBody): Promise<SentBack> {
-  const { project, task, file, job, batch } = contract.context;
+  const { project, file, job, batch } = contract.context;
   const reason = body.flowbackReason?.trim();
   if (!file || !job) return { ok: false, status: 400, error: 'There is no file to send back.' };
   if (!reason) return { ok: false, status: 400, error: 'flowbackReason is required for rework' };
@@ -283,27 +293,11 @@ async function sendBack(contract: SendBackContract, body: CompleteBody): Promise
     };
   }
 
+  const held = await holdOpenFile(contract, reason, body);
+  if (!held.ok) return held;
+
   const projectCode = project.code ?? body.projectCode;
-  const taskUid = task.uid ?? body.taskUid;
   const userId = contract.actor.user_id;
-
-  // A hold needs the file In Progress, so a paused one is resumed first.
-  const standing = await getFileTaskStatus({ projectId: project.id, taskId: task.id, fileId: file.id });
-  if (standing.ok && standing.data?.file_task_status === 'P') {
-    const resumed = await updateFileStatus({ projectCode, taskUid, fileId: file.id, previousFileStatus: 'P', fileStatus: 'I', userId });
-    if (!resumed.ok) return { ok: false, status: 502, error: `Orion did not resume the file: ${resumed.error}` };
-  }
-
-  const held = await updateFileStatus({
-    projectCode,
-    taskUid,
-    fileId: file.id,
-    previousFileStatus: 'I',
-    fileStatus: 'O',
-    onholdReason: reason,
-    userId,
-  });
-  if (!held.ok) return { ok: false, status: 502, error: `Orion did not put the file on hold: ${held.error}` };
 
   const sent = await flowBackFileTask({
     projectCode,
@@ -371,7 +365,7 @@ qualificationRouter.post('/complete', async (req, res) => {
   // file goes back as the task's output: a review doesn't change the file, and
   // the next task only looks for its input in THIS task's output.
   if (!result.ok && result.error?.includes(FILE_DATA_REQUIRED)) {
-    const reviewed = await fetchReviewedFile(body);
+    const reviewed = await fetchReviewedFile(body, req.orion);
     if (!reviewed.ok) {
       res.status(502).json({ ok: false, error: `${result.error} ${reviewed.error}` });
       return;

@@ -10,7 +10,7 @@ import {
   type QualificationContext,
   type QualificationOutcome,
 } from '../../api-client';
-import { notifyTaskComplete } from '../../host';
+import { notifyTaskComplete, notifyWorking } from '../../host';
 
 interface Props {
   taskContext: TaskContext;
@@ -179,14 +179,20 @@ export function QualificationScreen({ taskContext }: Props) {
     }
     setSubmitting(true);
     setSubmitError(null);
-    const result = await completeQualification(
-      taskContext,
-      context.task_uid,
-      outcome,
-      Array.from(errorPages),
-      outcome === 'rework' ? flowbackReason : undefined,
-      outcome === 'rework' ? reworkTarget?.file_task_id : undefined,
-    );
+    notifyWorking(true);
+    let result: Awaited<ReturnType<typeof completeQualification>>;
+    try {
+      result = await completeQualification(
+        taskContext,
+        context.task_uid,
+        outcome,
+        Array.from(errorPages),
+        outcome === 'rework' ? flowbackReason : undefined,
+        outcome === 'rework' ? reworkTarget?.file_task_id : undefined,
+      );
+    } finally {
+      notifyWorking(false);
+    }
     setSubmitting(false);
     if (!result.ok) {
       setSubmitError(result.error ?? `${outcome} failed`);

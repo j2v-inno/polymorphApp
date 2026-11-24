@@ -48,10 +48,34 @@ export function resolveModeFromPath(pathname: string = window.location.pathname)
  * shows Orion's External page, the operator's files across all her tasks, in
  * this app's own tab. No task launches it and Orion never names it as an
  * app_screen, so it is kept out of PATH_TO_TASK_CODE and needs no task context.
+ *
+ * A file she is working from the queue has an address of its own under it,
+ * `/queue/file/<file id>`, so the browser's Back returns to the queue.
  */
 export function isQueuePath(pathname: string = window.location.pathname): boolean {
+  return matchQueue(pathname) !== undefined;
+}
+
+/** The file named by a `/queue/file/<id>` address, or undefined on the queue itself. */
+export function queueFileFromPath(pathname: string = window.location.pathname): string | undefined {
+  return matchQueue(pathname)?.fileId;
+}
+
+/** The queue's own address, or a file's under it, kept under the same base path. */
+export function queueAddress(fileId?: string, pathname: string = window.location.pathname): string {
+  const base = matchQueue(pathname)?.base ?? [];
+  return '/' + [...base, 'queue', ...(fileId ? ['file', encodeURIComponent(fileId)] : [])].join('/');
+}
+
+function matchQueue(pathname: string): { base: string[]; fileId?: string } | undefined {
   const segments = pathname.split('/').filter((s) => s.length > 0);
-  return segments[segments.length - 1]?.toLowerCase() === 'queue';
+  const last = segments.length - 1;
+  const at = (index: number) => segments[index]?.toLowerCase();
+  if (at(last) === 'queue') return { base: segments.slice(0, last) };
+  if (at(last - 2) === 'queue' && at(last - 1) === 'file' && /^\d+$/.test(segments[last] ?? '')) {
+    return { base: segments.slice(0, last - 2), fileId: segments[last] };
+  }
+  return undefined;
 }
 
 /**
