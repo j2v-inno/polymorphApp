@@ -199,6 +199,111 @@
   overflow: hidden;
 }
 
+/* Orion's page stays mounted behind a work screen, so it still hears a hold
+   made elsewhere; it is only hidden. */
+.fluid-queue__box--hidden {
+  display: none;
+}
+
+/* A file's work screen, in place of the queue: it scrolls, the tab does not. */
+.fluid-queue__work {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fluid-card--work {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.fluid-work-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--fl-border);
+}
+
+.fluid-work-bar__file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  color: var(--fl-text-muted);
+}
+
+/* The buttons keep to one line; the file name gives way. */
+.fluid-work-bar > .fluid-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fluid-work-bar__hold {
+  margin-left: auto;
+}
+
+.fluid-work-hold {
+  margin-bottom: 18px;
+}
+
+/* The task's own screen while a hold is out: not pressable, and seen to wait. */
+.fluid-work-task--waiting {
+  opacity: 0.55;
+}
+
+.fluid-work-hold textarea {
+  font: inherit;
+  font-weight: 400;
+  color: var(--fl-text);
+  padding: 10px 12px;
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-md);
+  background: var(--fl-surface);
+  resize: vertical;
+}
+
+.fluid-work-hold__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.fluid-remarks {
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--fl-warning-border);
+  border-radius: var(--fl-radius-md);
+  background: var(--fl-warning-soft);
+}
+
+.fluid-remarks h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.fluid-remarks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fluid-remarks li + li {
+  margin-top: 10px;
+}
+
+.fluid-remarks__meta {
+  font-size: 0.78rem;
+  color: var(--fl-text-muted);
+}
+
+.fluid-remarks p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .fluid-queue__aside {
   display: flex;
   align-items: center;

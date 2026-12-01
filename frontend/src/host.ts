@@ -11,6 +11,10 @@ import type { CustomProps, OrionTaskAppProps } from './types';
  *   its own tab (`tab`)         -> no page to tell; the bearer is the session
  *                                  this app's server started from the launch
  *                                  code on the link
+ *   its queue, a file Orion's   -> the `getAppToken` that Orion's
+ *   External page started         `file-started` handed over, and the queue
+ *                                  says `file-finished` on Orion's bus
+ *                                  (connectQueueFile)
  *   standalone, no launch code  -> nothing; there is no host and no bearer,
  *                                  and App.tsx stops before any call
  *
@@ -24,6 +28,7 @@ type Host =
   | { kind: 'mounted'; callbacks: HostCallbacks }
   | { kind: 'framed' }
   | { kind: 'tab'; session: string; onSessionOver?: () => void }
+  | { kind: 'queue'; getAppToken: () => Promise<string>; onFinished: () => void; onWorking?: (working: boolean) => void }
   | { kind: 'none' };
 
 let host: Host = { kind: 'none' };
@@ -66,6 +71,33 @@ export function tabSessionOver(): boolean {
   return true;
 }
 
+/**
+ * The queue opened a work screen for a file Orion's External page started.
+ * `getAppToken` is the one `file-started` carried; `onFinished` is called once
+ * this app's server has finished, sent back or held the file, and says
+ * `file-finished` on Orion's bus. Ended with disconnectHost when the screen
+ * closes.
+ */
+export function connectQueueFile(file: {
+  getAppToken: () => Promise<string>;
+  onFinished: () => void;
+  onWorking?: (working: boolean) => void;
+}): void {
+  host = { kind: 'queue', ...file };
+}
+
+/**
+ * A screen is in the middle of finishing the file (a Complete, a split, a
+ * transformation) or has stopped. The queue's work screen greys out its Put
+ * on hold meanwhile: a hold landing halfway through would leave Orion with
+ * half the work done. Other hosts have no button of this app's to grey out.
+ */
+export function notifyWorking(working: boolean): void {
+  if (host.kind !== 'queue') return;
+  const { onWorking } = host;
+  if (onWorking) safely(() => onWorking(working));
+}
+
 /** §10 unmount hygiene — a call that lands after unmount must not reach a host that has moved on. */
 export function disconnectHost(): void {
   host = { kind: 'none' };
@@ -89,6 +121,11 @@ export function notifyFilesRegistered(fileIds: Array<number | string>): void {
  * hand. Not for the register screens — they are handed no file to finish.
  */
 export function notifyTaskComplete(): void {
+  if (host.kind === 'queue') {
+    const { onFinished } = host;
+    safely(onFinished);
+    return;
+  }
   tell((callbacks) => callbacks.onTaskComplete?.(), { type: 'orion:task-complete' });
 }
 
@@ -118,6 +155,11 @@ export function getAppToken(): Promise<string> {
     const ask = host.callbacks.getAppToken;
     if (!ask) return Promise.reject(new NoAppTokenError('unavailable'));
     return ask().catch((err: unknown) => {
+      throw new NoAppTokenError(reasonOf(err));
+    });
+  }
+  if (host.kind === 'queue') {
+    return host.getAppToken().catch((err: unknown) => {
       throw new NoAppTokenError(reasonOf(err));
     });
   }
@@ -167,7 +209,7 @@ function askParentForAppToken(): Promise<string> {
 }
 
 function tell(viaCallback: (callbacks: HostCallbacks) => void, message: Record<string, unknown>): void {
-  try {
+  safely(() => {
     if (host.kind === 'mounted') {
       viaCallback(host.callbacks);
     } else if (host.kind === 'framed') {
@@ -176,6 +218,12 @@ function tell(viaCallback: (callbacks: HostCallbacks) => void, message: Record<s
       // origin on its side.
       window.parent.postMessage(message, '*');
     }
+  });
+}
+
+function safely(notify: () => void): void {
+  try {
+    notify();
   } catch (err) {
     // The work itself succeeded; a host that throws must not turn the
     // screen's result into an error.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { TaskContext } from '../../types';
 import { transformFile, type TransformFormat, type TransformResult } from '../../api-client';
-import { notifyTaskComplete } from '../../host';
+import { notifyTaskComplete, notifyWorking } from '../../host';
 
 interface Props {
   taskContext: TaskContext;
@@ -28,7 +28,13 @@ export function TransformationScreen({ taskContext }: Props) {
     }
     setStatus('transforming');
     setError(null);
-    const response = await transformFile(taskContext, taskContext.workflowCode ?? '', format);
+    notifyWorking(true);
+    let response: Awaited<ReturnType<typeof transformFile>>;
+    try {
+      response = await transformFile(taskContext, taskContext.workflowCode ?? '', format);
+    } finally {
+      notifyWorking(false);
+    }
     if (!response.ok || !response.data) {
       setStatus('error');
       setError(response.error ?? 'transformation failed');

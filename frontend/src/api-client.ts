@@ -18,6 +18,13 @@ function noAppTokenMessage(err: unknown): string {
   return NO_APP_TOKEN[reason] ?? `Orion did not confirm who you are (${reason}). Open this task from Orion and try again.`;
 }
 
+/**
+ * What a call reads when this app's server gave no answer at all (down,
+ * connection refused or reset). An ordinary failed result, so every screen
+ * shows it and lets the operator press again.
+ */
+export const NO_ANSWER = "Transapp's server did not answer. Try again.";
+
 export interface BackendResult<T> {
   ok: boolean;
   data: T | null;
@@ -66,7 +73,12 @@ async function callBackend<T>(path: string, opts: RequestOptions = {}): Promise<
     body = JSON.stringify(opts.body);
   }
 
-  const response = await fetch(url.toString(), { method: opts.method ?? 'GET', headers, body });
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), { method: opts.method ?? 'GET', headers, body });
+  } catch {
+    return { ok: false, data: null, error: NO_ANSWER };
+  }
   const json = (await response.json().catch(() => ({}))) as { ok?: boolean; data?: T; error?: string; code?: string };
 
   // The server ended this tab's session: the operator held, finished or sent
@@ -599,4 +611,28 @@ export function releaseSamplingBatches(): Promise<
   BackendResult<{ released: Array<{ uid: string; routed: number }>; failed: Array<{ uid: string; error: string }> }>
 > {
   return callBackend('/api/sampling-review/release', { method: 'POST' });
+}
+
+// ---------------------------------------------------------------------------
+// Put on hold, from a work screen the queue opened
+// ---------------------------------------------------------------------------
+
+/** Orion's limit for a hold reason (backend `docs/api/file-status-update.md`). */
+export const HOLD_REASON_MAX = 500;
+
+/**
+ * Puts the file on hold in Orion, as the operator, with her reason. The server
+ * holds only the file Orion's app token covers, resuming it first if she had
+ * paused it.
+ */
+export function holdFile(taskContext: TaskContext, reason: string): Promise<BackendResult<null>> {
+  return callBackend<null>('/api/hold', {
+    method: 'POST',
+    body: {
+      reason,
+      projectCode: taskContext.projectCode,
+      taskUid: taskContext.taskUid,
+      fileId: taskContext.fileId,
+    },
+  });
 }

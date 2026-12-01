@@ -1,7 +1,9 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { config } from '../config.js';
 import { splitPdf, type SplitMethod, type PdfChunk, type ChapterDetectionMethod } from '../pdf/split.js';
-import { getAllTasks, getTaskWithNextTasks, registerFile, resolveActiveFile, updateFileStatus, type NextTaskEdge, type TaskGraphNode } from '../uwbe-client/endpoints.js';
+import { namesOpenFile } from '../middleware/auth.js';
+import { fileLocks } from '../lib/file-locks.js';
+import { getAllTasks, getFileTaskStatus, getTaskWithNextTasks, registerFile, resolveActiveFile, updateFileStatus, type NextTaskEdge, type TaskGraphNode } from '../uwbe-client/endpoints.js';
 import { putRawBytes } from '../uwbe-client/http.js';
 import { withUniqueSuffix } from '../lib/unique-filename.js';
 import { tryUwbe } from '../lib/retry.js';
@@ -110,6 +112,21 @@ interface SplitProgress {
  */
 const inFlightSplits = new Map<number, SplitProgress>();
 
+/**
+ * Where a file's split stands, for Put on hold: `running` while a /split
+ * request is working on it, `partial` when one stopped after registering
+ * some chapters (Split again finishes it), null otherwise. A hold in either
+ * state would leave live chapters under a parent on hold, and a later Split
+ * would register every chapter a second time.
+ */
+export function splitUnderway(fileId: number): 'running' | 'partial' | null {
+  if (fileLocks.splitting(fileId)) return 'running';
+  const progress = inFlightSplits.get(fileId);
+  if (!progress) return null;
+  if (progress.busy) return 'running';
+  return progress.plan?.some((p) => p.registeredFileId !== undefined) ? 'partial' : null;
+}
+
 function summarize(progress: SplitProgress) {
   const plan = progress.plan ?? [];
   const total = plan.length;
@@ -133,6 +150,39 @@ batchSplitRouter.get('/split-status/:fileId', (req, res) => {
 });
 
 /**
+ * Checked and marked before any await, so a hold arriving meanwhile sees the
+ * split, and a split arriving while a hold is out is refused (lib/file-locks).
+ */
+batchSplitRouter.post('/split', async (req, res) => {
+  const fileId = Number((req.body as Partial<SplitBody> | undefined)?.fileId);
+  if (fileLocks.holding(fileId)) {
+    res.status(409).json({ ok: false, error: 'The file is being put on hold.' });
+    return;
+  }
+  // A second Split arriving before the first has set up its progress.
+  if (fileLocks.splitting(fileId)) {
+    res.status(409).json({ ok: false, error: alreadySplitting(fileId, 'starting'), busy: true });
+    return;
+  }
+  const done = fileLocks.split(fileId);
+  try {
+    await runSplit(req, res);
+  } finally {
+    done();
+  }
+});
+
+function alreadySplitting(fileId: number, phase: string): string {
+  return (
+    `Already working on this split (${phase}). A gateway timeout doesn't mean it failed — ` +
+    `check GET /split-status/${fileId} instead of clicking Split again right away.`
+  );
+}
+
+// The statuses a file has at a task while its operator may still work on it.
+const IN_PROCESS = ['I', 'P'];
+
+/**
  * §6.3 — no native split primitive in uw-be. Orchestrated here as: resolve this
  * task's own task_uid, fetch the parent file, split its bytes, resolve target
  * tasks from the workflow graph, register N children routed per §6.3.1
@@ -143,19 +193,29 @@ batchSplitRouter.get('/split-status/:fileId', (req, res) => {
  * action" (the real launch-URL case) and "file just advanced here via the
  * DAG, never claimed" (the original assumption) — see its own doc comment.
  */
-batchSplitRouter.post('/split', async (req, res) => {
+async function runSplit(req: Request, res: Response): Promise<void> {
   const body = req.body as SplitBody;
 
   const existing = inFlightSplits.get(body.fileId);
   if (existing?.busy) {
     res.status(409).json({
       ok: false,
-      error:
-        `Already working on this split (${existing.phase}). A gateway timeout doesn't mean it failed — ` +
-        `check GET /split-status/${body.fileId} instead of clicking Split again right away.`,
+      error: alreadySplitting(body.fileId, existing.phase),
       busy: true,
     });
     return;
+  }
+
+  // A file held (or finished) since the screen opened is not split: the app
+  // token's answer is kept for minutes, so ask Orion where the file stands.
+  const covered = req.orion?.context;
+  if (covered?.file) {
+    const standing = await getFileTaskStatus({ projectId: covered.project.id, taskId: covered.task.id, fileId: covered.file.id });
+    const status = standing.data?.file_task_status;
+    if (standing.httpStatus === 404 || (standing.ok && status && !IN_PROCESS.includes(status))) {
+      res.status(409).json({ ok: false, error: 'This file is no longer in progress in Orion.' });
+      return;
+    }
   }
 
   const taskGraph = await getAllTasks({ projectCode: body.projectCode, workflowCode: body.workflowCode });
@@ -197,6 +257,7 @@ batchSplitRouter.post('/split', async (req, res) => {
       fileId: body.fileId,
       jobId: body.jobId,
       userId: body.userId,
+      alreadyOpen: namesOpenFile(req.orion),
     });
     if (!parentContext.ok || !parentContext.data) {
       inFlightSplits.delete(body.fileId);
@@ -461,4 +522,4 @@ batchSplitRouter.post('/split', async (req, res) => {
     const stillTracked = inFlightSplits.get(body.fileId);
     if (stillTracked) stillTracked.busy = false;
   }
-});
+}

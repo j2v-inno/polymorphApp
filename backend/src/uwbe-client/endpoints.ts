@@ -305,6 +305,15 @@ export interface ResolveActiveFileParams {
    * diverge, and completion fails with "File is already updated."
    */
   userId?: number;
+  /**
+   * Orion's contract for this request names an open file (namesOpenFile in
+   * middleware/auth.ts): Orion started it as the operator before this app
+   * heard of it, from File In Process or from the External page's Process.
+   * It is only looked up. If Orion no longer lists it as open, the answer is
+   * that refusal, never a fresh start: starting it again would start it
+   * twice, or take back a file someone else released.
+   */
+  alreadyOpen?: boolean;
 }
 
 export interface ActiveFileContext {
@@ -348,6 +357,15 @@ export async function resolveActiveFile(params: ResolveActiveFileParams): Promis
         s3_path: ongoing.data.s3_file_path as string | null | undefined,
         taskUid: params.taskUid,
       },
+    };
+  }
+
+  if (params.alreadyOpen) {
+    return {
+      ok: false,
+      data: null,
+      error: ongoing.error ?? 'Orion no longer lists this file as open for you at this task.',
+      httpStatus: ongoing.httpStatus,
     };
   }
 

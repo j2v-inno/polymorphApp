@@ -291,6 +291,17 @@ export function mismatch(contract: OrionContract, names: { userId?: string; task
 }
 
 /**
+ * Whether Orion's answer for this request names a file. Orion issues an app
+ * token or a launch code for a file only while the operator has it open, so
+ * the file is already hers and nothing is started under it
+ * (resolveActiveFile's `alreadyOpen`), whatever the request itself sends.
+ * requireAuth has already refused a request naming any other file.
+ */
+export function namesOpenFile(contract: OrionContract | undefined): boolean {
+  return !!contract?.context.file;
+}
+
+/**
  * Every /api call must carry a bearer, as `Authorization: Bearer`. Mounted
  * or framed by Orion it is the app token Orion's page handed the screen, and
  * this server asks Orion what it stands for. Opened in its own tab it is the
