@@ -37,6 +37,8 @@ const ENDPOINT_STYLES: Record<string, EnvelopeStyle> = {
   'create-qa-cluster-automatically': 'B',
   'sampling-batches/run': 'A',
   'get-task-next-file-with-start': 'A',
+  'v2/obs/task-stats': 'A',
+  'v2/obs/task-status': 'A',
   'get-task-next-qa-cluster-with-start': 'B',
   'get-qa-cluster-n-prf-upload-url': 'B',
   'update_cluster_instance': 'B',

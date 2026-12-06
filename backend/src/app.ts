@@ -8,6 +8,7 @@ import { batchSplitRouter } from './routes/batch-split.js';
 import { bulkRegistrationRouter } from './routes/bulk-registration.js';
 import { downloadRouter } from './routes/download.js';
 import { holdRouter } from './routes/hold.js';
+import { icapRouter } from './routes/icap.js';
 import { launchRouter } from './routes/launch.js';
 import { monitorRouter, requestLog } from './monitor/hub.js';
 import { qualificationRouter } from './routes/qualification.js';
@@ -22,7 +23,7 @@ export function createApp() {
     cors({
       origin: config.allowedOrigins,
       // The app token arrives as Authorization: Bearer (middleware/auth.ts).
-      allowedHeaders: ['Authorization', 'Content-Type'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'x-user-email'],
     }),
   );
   app.use(express.json());
@@ -32,6 +33,9 @@ export function createApp() {
 
   // The live monitor page and the worker's events for it. Guarded by MONITOR_KEY, not by an Orion app token.
   app.use('/monitor', monitorRouter);
+
+  // The iCap demo page acts as iCAP would, with no Orion launch behind it: off unless ICAP_DEMO=true (routes/icap.ts).
+  if (process.env.ICAP_DEMO === 'true') app.use('/icap-api', icapRouter);
 
   // A tab Orion opened trades the launch code on its link for a session here,
   // before it has any bearer to show.

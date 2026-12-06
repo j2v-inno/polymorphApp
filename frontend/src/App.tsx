@@ -7,6 +7,7 @@ import { AppShell } from './components/AppShell';
 import { isQueuePath } from './mode-path';
 import { QueueScreen } from './queue/QueueScreen';
 import { MonitorScreen } from './modes/monitor/MonitorScreen';
+import { IcapScreen } from './modes/icap/IcapScreen';
 import type { CustomProps, TaskContext } from './types';
 import './styles.css';
 
@@ -22,12 +23,18 @@ function isMonitorPage(props: CustomProps): boolean {
   return inOwnTab(props) && /\/monitor\/?$/.test(window.location.pathname);
 }
 
+/** The iCap demo page stands in for iCAP itself, opened at …/icap in a browser tab, with no task from Orion. */
+function isIcapPage(props: CustomProps): boolean {
+  return inOwnTab(props) && /\/icap\/?$/.test(window.location.pathname);
+}
+
 export default function App(props: CustomProps) {
   // The queue is opened by its own address, in this app's own tab, and needs
   // no task. Mounted or framed by Orion, the address is Orion's or a task's, so
   // it is never read for this.
   if (inOwnTab(props) && isQueuePath()) return <QueueScreen />;
   if (isMonitorPage(props)) return <MonitorScreen />;
+  if (isIcapPage(props)) return <IcapScreen />;
   return <TaskApp {...props} />;
 }
 

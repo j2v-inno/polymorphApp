@@ -1,0 +1,337 @@
+/* iCap demo page. Built on the shared tokens in styles.css. */
+
+.icap__mark {
+  background: linear-gradient(135deg, #0ea5e9, var(--fl-primary));
+}
+
+.icap__session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icap__who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-right: 6px;
+  font-size: 0.85rem;
+}
+
+.icap__who span {
+  color: var(--fl-text-muted);
+  font-size: 0.75rem;
+}
+
+.icap__roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 32px;
+  background: var(--fl-surface);
+  border-bottom: 1px solid var(--fl-border);
+}
+
+.icap__roles-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fl-text-faint);
+  margin-right: 4px;
+}
+
+.icap__role {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--fl-border);
+  background: var(--fl-surface);
+  color: var(--fl-text-muted);
+  cursor: pointer;
+}
+
+.icap__role:hover {
+  border-color: var(--fl-primary);
+  color: var(--fl-primary);
+}
+
+.icap__role--active,
+.icap__role--active:hover {
+  background: var(--fl-primary);
+  border-color: var(--fl-primary);
+  color: var(--fl-on-fill);
+}
+
+.icap__main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.icap__board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.icap__stage {
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: var(--fl-radius-md);
+  border: 1px solid var(--fl-border);
+  background: var(--fl-surface);
+  box-shadow: var(--fl-shadow-sm);
+  cursor: pointer;
+}
+
+.icap__stage:hover {
+  border-color: var(--fl-primary);
+}
+
+.icap__stage--active {
+  border-color: var(--fl-primary);
+  box-shadow: 0 0 0 3px var(--fl-primary-soft);
+}
+
+.icap__stage-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--fl-text);
+}
+
+.icap__stage-big {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--fl-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.icap__stage-sub {
+  font-size: 0.72rem;
+  color: var(--fl-text-muted);
+}
+
+.icap__stage-meta {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--fl-text-faint);
+}
+
+.icap__panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.icap__panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.icap__hint {
+  margin: 0;
+  color: var(--fl-text-muted);
+  font-size: 0.85rem;
+}
+
+.icap__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+
+.icap__pull {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.icap__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--fl-text-muted);
+}
+
+.icap__waiting {
+  color: var(--fl-text-muted);
+  font-size: 0.9rem;
+  padding: 8px 0;
+}
+
+.icap__candidate {
+  border-top: 1px solid var(--fl-border);
+  padding-top: 16px;
+}
+
+.icap__profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.icap__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fl-primary-soft);
+  color: var(--fl-primary);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.icap__name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.icap__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--fl-bg);
+  border-radius: var(--fl-radius-md);
+}
+
+.icap__meta dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--fl-text-faint);
+  font-weight: 700;
+}
+
+.icap__meta dd {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.icap__route {
+  padding: 10px 14px;
+  border-radius: var(--fl-radius-md);
+  background: var(--fl-primary-soft);
+  color: var(--fl-primary-dark);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.icap__actions {
+  align-items: center;
+}
+
+.icap__hold-input {
+  font: inherit;
+  flex: 1;
+  min-width: 180px;
+  padding: 9px 12px;
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-md);
+}
+
+.icap__status {
+  background: var(--fl-bg);
+  color: var(--fl-text-muted);
+}
+
+.icap__status--Y {
+  background: var(--fl-primary-soft);
+  color: var(--fl-primary-dark);
+}
+
+.icap__status--I {
+  background: var(--fl-warning-soft);
+  color: var(--fl-warning);
+}
+
+.icap__status--C {
+  background: var(--fl-success-soft);
+  color: var(--fl-success);
+}
+
+.icap__status--O {
+  background: var(--fl-error-soft);
+  color: var(--fl-error);
+}
+
+.icap__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 26, 45, 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+}
+
+.icap__dialog {
+  width: min(420px, calc(100vw - 32px));
+  background: var(--fl-surface);
+  border-radius: var(--fl-radius-lg);
+  box-shadow: var(--fl-shadow-md);
+  padding: 24px;
+}
+
+.icap__dialog h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.icap__dialog .icap__hint {
+  margin-bottom: 16px;
+}
+
+.icap__recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -6px 0 12px;
+}
+
+.icap__chip {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--fl-border);
+  background: var(--fl-bg);
+  cursor: pointer;
+}
+
+.icap__chip:hover {
+  border-color: var(--fl-primary);
+}
+
+.icap .icap__panel {
+  max-width: none;
+}
+
+.icap__session .fluid-btn--ghost {
+  color: var(--fl-on-fill);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.icap__session .fluid-btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.icap__who span {
+  color: rgba(255, 255, 255, 0.7);
+}
