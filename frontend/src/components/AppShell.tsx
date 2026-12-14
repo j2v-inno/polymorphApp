@@ -27,7 +27,7 @@ interface Props {
   insideOrion?: boolean;
   /** Shown on the right of the brand bar, in place of the task's project line. */
   aside?: ReactNode;
-  /** The screen fills the page below the brand bar, with no card around it (the queue). */
+  /** The screen fills the page below a thin brand bar, with no card around it (the queue). */
   fill?: boolean;
 }
 
@@ -52,10 +52,10 @@ export function AppShell({ children, activeMode, taskContext, insideOrion, aside
 
   return (
     <div className={`fluid-app${fill ? ' fluid-app--fill' : ''}`}>
-      <header className="fluid-topbar">
+      <header className={`fluid-topbar${fill ? ' fluid-topbar--thin' : ''}`}>
         <div className="fluid-brand">
           <span className="fluid-brand__mark">T</span>
-          <div>
+          <div className="fluid-brand__text">
             <div className="fluid-brand__name">Transapp</div>
             <div className="fluid-brand__tag">Fluid document pipeline</div>
           </div>
