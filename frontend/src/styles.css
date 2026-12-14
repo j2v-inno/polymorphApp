@@ -182,10 +182,51 @@
   min-height: 0;
 }
 
-.fluid-main--fill {
+/* Both classes: the plain `.fluid-main` rule further down would win otherwise. */
+.fluid-main.fluid-main--fill {
   min-height: 0;
   flex-direction: column;
-  padding: 20px;
+  padding: 5px 0.5rem;
+}
+
+/* The queue's brand bar: one line, so Orion's table gets the height. Orion
+   fits its page size to its box, so every pixel here is a row there. */
+.fluid-topbar--thin {
+  padding: 7px 16px;
+}
+
+.fluid-topbar--thin .fluid-brand {
+  gap: 10px;
+}
+
+.fluid-topbar--thin .fluid-brand__mark {
+  width: 26px;
+  height: 26px;
+  font-size: 0.85rem;
+}
+
+.fluid-topbar--thin .fluid-brand__text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.fluid-topbar--thin .fluid-brand__name {
+  font-size: 0.95rem;
+}
+
+.fluid-topbar--thin .fluid-brand__tag {
+  font-size: 0.75rem;
+}
+
+.fluid-topbar--thin .fluid-queue__theme {
+  padding: 3px 10px;
+}
+
+@media (max-width: 640px) {
+  .fluid-topbar--thin .fluid-brand__tag {
+    display: none;
+  }
 }
 
 /* Orion needs a box with a height of its own; the flex column gives it one. */
@@ -194,7 +235,7 @@
   min-height: 0;
   background: var(--fl-surface);
   border: 1px solid var(--fl-border);
-  border-radius: var(--fl-radius-lg);
+  border-radius: var(--fl-radius-md);
   box-shadow: var(--fl-shadow-md);
   overflow: hidden;
 }
